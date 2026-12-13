@@ -87,8 +87,8 @@ function toast(message, duration) {
    HTML ESCAPING
    ───────────────────────────────────────────── */
 function escapeHTML(str) {
-  if (!str) return '';
-  return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  if (str == null) return '';
+  return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 }
 
 /* ─────────────────────────────────────────────
@@ -1324,8 +1324,8 @@ function renderJournal() {
   container.innerHTML = journal.map((entry, i) => `
     <div class="journal-entry ${entry.answered ? 'answered' : ''}" onclick="openIntentionModal(${i})" style="cursor:pointer;">
       <div class="journal-top">
-        <span class="journal-code">${icon(entry.icon || 'pray','journal-icon')} ${entry.code}</span>
-        <span class="journal-date">${entry.date}</span>
+        <span class="journal-code">${icon(entry.icon || 'pray','journal-icon')} ${escapeHTML(entry.code)}</span>
+        <span class="journal-date">${escapeHTML(entry.date)}</span>
       </div>
       <div class="journal-cat">${escapeHTML(entry.category)}</div>
       <div class="journal-preview">${escapeHTML(entry.text)}</div>
@@ -1377,10 +1377,19 @@ function handleJournalImport(event) {
       const existingIds = new Set(existing.map(e => e.id));
       let added = 0;
       imported.forEach(entry => {
-        if (entry.code && entry.text && !existingIds.has(entry.id)) {
-          existing.push(entry);
-          added++;
-        }
+        if (!entry || typeof entry !== 'object' || !Number.isSafeInteger(entry.id) ||
+            typeof entry.code !== 'string' || !/^\d+$/.test(entry.code) ||
+            typeof entry.text !== 'string' || !entry.text.trim() ||
+            typeof entry.category !== 'string' || typeof entry.date !== 'string' ||
+            existingIds.has(entry.id)) return;
+        existing.push({
+          id: entry.id, code: entry.code, text: entry.text, category: entry.category,
+          date: entry.date, icon: typeof entry.icon === 'string' &&
+            Object.prototype.hasOwnProperty.call(ICONS, entry.icon) ? entry.icon : 'pray',
+          answered: entry.answered === true
+        });
+        existingIds.add(entry.id);
+        added++;
       });
       if (added === 0) { toast('No new entries to import'); return; }
       existing.sort((a, b) => (b.id || 0) - (a.id || 0));
@@ -2210,6 +2219,7 @@ function drawCodeGeometry(code) {
     }
 
     animFrame = requestAnimationFrame(render);
+    window._geoAnimFrame = animFrame;
   }
 
   // Cancel any previous geometry animation
