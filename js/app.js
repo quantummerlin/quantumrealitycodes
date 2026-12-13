@@ -852,6 +852,7 @@ function generateCustomCode() {
   if (!fullIntention) { toast('Please write your intention before generating a code'); return; }
 
   const cat = state.selectedCategory;
+  if (!/[A-Z0-9]/.test(fullIntention.toUpperCase())) { toast('Please include at least one supported letter or digit'); return; }
   const finalCode = generateCode(fullIntention);
   state.generatedCode = finalCode;
   state.lastIntentionText = fullIntention;
@@ -868,7 +869,10 @@ function generateCustomCode() {
   const codeEl = document.getElementById('code-number');
   let iterations = 0;
   const maxIterations = 30;
-  const interval = setInterval(() => {
+  clearInterval(state.revealInterval);
+  incrementIntentionCount();
+  updateStreak();
+  const interval = state.revealInterval = setInterval(() => {
     codeEl.textContent = Array.from({length: Math.max(finalCode.length, 4)}, () =>
       Math.floor(Math.random() * 10)).join('');
     iterations++;
@@ -876,8 +880,7 @@ function generateCustomCode() {
       clearInterval(interval);
       codeEl.textContent = finalCode;
       launchConfetti();
-      incrementIntentionCount();
-      updateStreak();
+      state.revealInterval = null;
     }
   }, 55);
 
@@ -1017,6 +1020,8 @@ function generateRealityCode() {
   // Read from the editable preview (user may have edited it)
   const previewEl = document.getElementById('preview-text');
   const fullIntention = previewEl.innerText.trim();
+  if (!cat || !fullIntention) { toast('Please write your intention before generating a code'); return; }
+  if (!/[A-Z0-9]/.test(fullIntention.toUpperCase())) { toast('Please include at least one supported letter or digit'); return; }
   const finalCode = generateCode(fullIntention);
   state.generatedCode = finalCode;
   state.lastIntentionText = fullIntention;
@@ -1032,7 +1037,10 @@ function generateRealityCode() {
   // Scramble animation — random digits cycling before reveal
   let iterations = 0;
   const maxIterations = 30;
-  const interval = setInterval(() => {
+  clearInterval(state.revealInterval);
+  incrementIntentionCount();
+  updateStreak();
+  const interval = state.revealInterval = setInterval(() => {
     codeEl.textContent = Array.from({length: Math.max(finalCode.length, 4)}, () =>
       Math.floor(Math.random() * 10)).join('');
     iterations++;
@@ -1040,8 +1048,7 @@ function generateRealityCode() {
       clearInterval(interval);
       codeEl.textContent = finalCode;
       launchConfetti();
-      incrementIntentionCount();
-      updateStreak();
+      state.revealInterval = null;
     }
   }, 55);
 
@@ -1288,7 +1295,10 @@ function renderWisdoms(query = '') {
    12. INTENTION JOURNAL (localStorage)
    ───────────────────────────────────────────── */
 function getJournal() {
-  try { return JSON.parse(localStorage.getItem('intentionJournal') || '[]'); } catch { return []; }
+  try {
+    const entries = JSON.parse(localStorage.getItem('intentionJournal') || '[]');
+    return Array.isArray(entries) ? entries.filter(entry => entry && typeof entry === 'object') : [];
+  } catch { return []; }
 }
 function saveJournal(journal) { localStorage.setItem('intentionJournal', JSON.stringify(journal)); }
 
@@ -1672,19 +1682,8 @@ function mersenne(n) {
 }
 
 function getMersenneContext(n) {
-  if (n <= 1) return 'Just you — the seed of intention';
-  if (n <= 2) return 'The beginning of resonance';
-  if (n <= 7) return 'A prayer circle forming';
-  if (n <= 10) return 'McTaggart\'s power threshold reached';
-  if (n <= 15) return 'More connections than people in a village';
-  if (n <= 20) return 'Over a million connections';
-  if (n <= 30) return 'More connections than seconds in a year';
-  if (n <= 50) return 'More than a quadrillion — exceeds neurons in the brain';
-  if (n <= 80) return 'More connections than atoms on Earth';
-  if (n <= 100) return 'More than stars in the observable universe';
-  if (n <= 256) return 'Exceeds the number of atoms in the universe';
-  if (n <= 500) return 'A number with ' + Math.ceil(n * 0.301) + ' digits — beyond comprehension';
-  return 'A number with ' + Math.ceil(n * 0.301) + ' digits — reality itself bends';
+  if (n === 1) return 'Just you — the seed of intention';
+  return 'A symbolic model with ' + String(mersenne(n)).length + ' digits, counting non-empty groups';
 }
 
 function updateMersenne(val, source) {
@@ -1709,12 +1708,12 @@ function updateMersenne(val, source) {
 
   // Update milestones
   const thresholds = [
-    { n: 2, text: '2 people — 3 connections' },
-    { n: 8, text: '8 people — McTaggart threshold (255)' },
-    { n: 10, text: '10 people — 1,023 connections' },
+    { n: 2, text: '2 people — 3 possible non-empty groups' },
+    { n: 8, text: '8 people — 255 possible non-empty groups' },
+    { n: 10, text: '10 people — 1,023 possible non-empty groups' },
     { n: 20, text: '20 people — over 1 million' },
     { n: 50, text: '50 people — over 1 quadrillion' },
-    { n: 100, text: '100 people — more than atoms on Earth' }
+    { n: 100, text: '100 people — a 31-digit number' }
   ];
   const container = document.getElementById('mersenne-milestones');
   if (container) {
@@ -1726,10 +1725,10 @@ function updateMersenne(val, source) {
 }
 
 function shareMersenne() {
-  const n = parseInt(document.getElementById('mersenne-input').value) || 10;
+  const n = Math.max(1, Math.min(1000, parseInt(document.getElementById('mersenne-input').value) || 1));
   const result = mersenne(n);
   const formatted = formatBigNumber(result);
-  const text = n + ' people holding intention on one Reality Code = ' + formatted + ' entanglement connections.\n\nThe formula: 2^' + n + ' − 1\n\n' + getMersenneContext(n) + '.\n\nThis is why group intention doesn\'t just help — it rewrites reality.\n\n#CommentTheCode at quantumrealitycodes.com';
+  const text = n + ' people holding intention on one Reality Code = ' + formatted + ' possible non-empty groups.\n\nThe formula: 2^' + n + ' − 1\n\n' + getMersenneContext(n) + '.\n\nThis is a mathematical illustration of group participation, not a measure of physical entanglement or manifestation power.\n\n#CommentTheCode at quantumrealitycodes.com';
 
   if (navigator.share) {
     navigator.share({ title: '#CommentTheCode', text: text, url: 'https://quantumrealitycodes.com' }).catch(() => {});
@@ -1739,10 +1738,10 @@ function shareMersenne() {
 }
 
 function shareMersenneTwitter() {
-  const n = parseInt(document.getElementById('mersenne-input').value) || 10;
+  const n = Math.max(1, Math.min(1000, parseInt(document.getElementById('mersenne-input').value) || 1));
   const result = mersenne(n);
   const formatted = formatBigNumber(result);
-  const msg = n + ' people on one Reality Code = ' + formatted + ' entanglement connections (2^' + n + ' − 1). Group intention doesn\'t add — it multiplies. #CommentTheCode quantumrealitycodes.com';
+  const msg = n + ' people on one Reality Code = ' + formatted + ' possible non-empty groups (2^' + n + ' − 1). A symbolic illustration of group participation. #CommentTheCode quantumrealitycodes.com';
   window.open('https://twitter.com/intent/tweet?text=' + encodeURIComponent(msg), '_blank', 'noopener');
 }
 
